@@ -20,3 +20,63 @@ Le projet vise à créer un Smart Contract pour la vente de NFT représentant de
 ## Restitution
 
 Il est nécessaire de tester le Smart Contract, il est donc demandé de rédiger des tests unitaires ainsi que de la documentation à propos du Smart Contract mais aussi de l'application décentralisée.
+
+## Prérequis
+
+- **Node.js** (recommandé : [nvm](https://github.com/nvm-sh/nvm), puis `nvm install node` et `nvm use node`).
+
+## Installation
+
+À la racine du projet :
+
+```bash
+npm install
+```
+
+## Compilation
+
+```bash
+npm run compile
+```
+
+## Tests unitaires
+
+```bash
+npm test
+```
+
+Les tests (Mocha/Chai) couvrent le déploiement, le mint, l’empreinte numérique, les royalties EIP-2981, la mise en vente, l’achat et l’annulation de vente.
+
+## Déploiement (réseau local)
+
+1. Lancer le nœud Hardhat dans un terminal :
+   ```bash
+   npm run node
+   ```
+2. Dans un autre terminal, déployer le contrat :
+   ```bash
+   npm run deploy
+   ```
+   Noter l’adresse du contrat affichée (ex. `DufyNFTModule#DufyNFT - 0x...`).
+
+## Application décentralisée (Dapp)
+
+La dapp (React + wagmi) permet de se connecter avec MetaMask, d’afficher les NFTs (tokenURI, empreinte), de minter (owner), de mettre en vente et d’acheter des tokens.
+
+1. Configurer MetaMask : réseau personnalisé avec RPC `http://127.0.0.1:8545` et Chain ID `31337`.
+2. Dans le dossier `dapp/`, créer `.env` avec l’adresse du contrat déployé :
+   ```
+   VITE_CONTRACT_ADDRESS=0x...
+   ```
+3. Lancer la dapp :
+   ```bash
+   cd dapp && npm install && npm run dev
+   ```
+   Ouvrir l’URL indiquée (ex. http://localhost:5173).
+
+Voir [docs/DAPP.md](docs/DAPP.md) pour le détail (configuration, utilisation, dépannage).
+
+## Documentation
+
+- **[docs/SMART_CONTRACT.md](docs/SMART_CONTRACT.md)** : objectif du contrat, rôles, fonctions (mint, listForSale, buy, royaltyInfo), format de l’empreinte (hash des métadonnées JSON : name, description, image), calcul des royalties (EIP-2981, basis points).
+- **[docs/DAPP.md](docs/DAPP.md)** : lancement du nœud, déploiement, configuration MetaMask et adresse du contrat, lancement de la dapp, utilisation de l’interface (connexion, consultation des NFTs, mint, mise en vente, achat).

@@ -1,0 +1,423 @@
+import { useAccount, useConnect, useDisconnect, useChainId } from "wagmi";
+import { injected } from "wagmi/connectors";
+import { localhostChain, contractAddress } from "./config";
+import { useReadContract, useWriteContract, useWatchContractEvent } from "wagmi";
+import { dufyNftAbi } from "./abi";
+import { formatEther, parseEther, keccak256, toHex } from "viem";
+import { useState } from "react";
+
+function App() {
+  const chainId = useChainId();
+  const { address, isConnected } = useAccount();
+  const { connect, isPending: isConnectPending } = useConnect();
+  const { disconnect } = useDisconnect();
+  const [mintUri, setMintUri] = useState("");
+  const [mintName, setMintName] = useState("");
+  const [mintDesc, setMintDesc] = useState("");
+  const [mintImage, setMintImage] = useState("");
+  const [listPrice, setListPrice] = useState("");
+  const [listTokenId, setListTokenId] = useState("");
+  const [buyTokenId, setBuyTokenId] = useState("");
+
+  const isLocalhost = chainId === localhostChain.id;
+  const hasContract = contractAddress && contractAddress.length === 42;
+
+  const { data: balance } = useReadContract({
+    address: hasContract ? contractAddress : undefined,
+    abi: dufyNftAbi,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+  });
+
+  const { data: owner } = useReadContract({
+    address: hasContract ? contractAddress : undefined,
+    abi: dufyNftAbi,
+    functionName: "owner",
+  });
+
+  const isOwner = address && owner && address.toLowerCase() === (owner as string).toLowerCase();
+
+  const { writeContract: mint, isPending: isMintPending, error: mintError } = useWriteContract();
+  const { writeContract: listForSale, isPending: isListPending } = useWriteContract();
+  const { writeContract: cancelListing, isPending: isCancelPending } = useWriteContract();
+  const { writeContract: buy, isPending: isBuyPending } = useWriteContract();
+
+  useWatchContractEvent({
+    address: hasContract ? contractAddress : undefined,
+    abi: dufyNftAbi,
+    eventName: "Transfer",
+    onLogs: () => {},
+  });
+
+  const handleMint = () => {
+    if (!hasContract || !mintUri.trim()) return;
+    const fingerprint = keccak256(
+      toHex(JSON.stringify({ name: mintName, description: mintDesc, image: mintImage }))
+    );
+    mint({
+      address: contractAddress,
+      abi: dufyNftAbi,
+      functionName: "mint",
+      args: [address!, mintUri.trim(), fingerprint],
+    });
+  };
+
+  const handleList = () => {
+    if (!hasContract || listTokenId === "" || listPrice === "") return;
+    const tokenId = BigInt(listTokenId);
+    const priceWei = parseEther(listPrice);
+    listForSale({
+      address: contractAddress,
+      abi: dufyNftAbi,
+      functionName: "listForSale",
+      args: [tokenId, priceWei],
+    });
+  };
+
+  const handleCancelListing = (tokenId: bigint) => {
+    if (!hasContract) return;
+    cancelListing({
+      address: contractAddress,
+      abi: dufyNftAbi,
+      functionName: "cancelListing",
+      args: [tokenId],
+    });
+  };
+
+  const handleBuy = (tokenId: bigint, priceWei: bigint) => {
+    if (!hasContract) return;
+    // buy() is payable; wagmi types may not infer value from ABI
+    buy({
+      address: contractAddress,
+      abi: dufyNftAbi,
+      functionName: "buy",
+      args: [tokenId],
+      value: priceWei,
+    } as never);
+  };
+
+  return (
+    <div style={{ maxWidth: 900, margin: "0 auto", padding: 24, color: "#1a1a1a" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
+        <h1 style={{ margin: 0, fontSize: "1.5rem", color: "#1a1a1a" }}>Dufy NFT</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {chainId !== undefined && (
+            <span style={{ fontSize: 14, color: isLocalhost ? "#0d7d0d" : "#c45a00" }}>
+              Chain: {chainId} {isLocalhost ? "(Local)" : ""}
+            </span>
+          )}
+          {!isConnected ? (
+            <button
+              onClick={() => connect({ connector: injected() })}
+              disabled={isConnectPending}
+              style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #888", background: "#1a1a1a", color: "#fff" }}
+            >
+              {isConnectPending ? "Connexion…" : "Connecter MetaMask"}
+            </button>
+          ) : (
+            <>
+              <span style={{ fontSize: 14, color: "#333" }}>{address?.slice(0, 6)}…{address?.slice(-4)}</span>
+              <button
+                onClick={() => disconnect()}
+                style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #888", background: "#1a1a1a", color: "#fff" }}
+              >
+                Déconnexion
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      {!isLocalhost && isConnected && (
+        <p style={{ padding: 12, background: "#fff8e6", color: "#5c4a00", border: "1px solid #e6d9a0", borderRadius: 8, marginBottom: 24 }}>
+          Passez au réseau Hardhat Local (chainId 31337, RPC http://127.0.0.1:8545) dans MetaMask pour utiliser la dapp.
+        </p>
+      )}
+
+      {!hasContract && (
+        <p style={{ padding: 12, background: "#ffe6e6", color: "#5c2020", border: "1px solid #e6a0a0", borderRadius: 8, marginBottom: 24 }}>
+          Définissez VITE_CONTRACT_ADDRESS dans <code>.env</code> avec l’adresse du contrat déployé.
+        </p>
+      )}
+
+      {isConnected && hasContract && (
+        <>
+          <p style={{ color: "#333" }}>Votre solde NFT : <strong>{balance !== undefined ? String(balance) : "—"}</strong></p>
+          <p style={{ color: "#333", fontSize: 14 }}>
+            Propriétaire du contrat (compte déployeur) :{" "}
+            <strong>{owner != null ? `${String(owner).slice(0, 6)}…${String(owner).slice(-4)}` : "—"}</strong>
+            {owner != null && (
+              <span style={{ marginLeft: 8, color: "#666" }} title={String(owner)}>
+                ({String(owner)})
+              </span>
+            )}
+          </p>
+
+          {isOwner && (
+            <section style={{ marginBottom: 32, padding: 20, background: "#f5f5f5", border: "1px solid #e0e0e0", borderRadius: 12 }}>
+              <h2 style={{ marginTop: 0, color: "#1a1a1a" }}>Minter un NFT</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 400 }}>
+                <input
+                  placeholder="Nom"
+                  value={mintName}
+                  onChange={(e) => setMintName(e.target.value)}
+                  style={{ padding: 8, borderRadius: 6, border: "1px solid #ccc", background: "#fff", color: "#1a1a1a" }}
+                />
+                <input
+                  placeholder="Description"
+                  value={mintDesc}
+                  onChange={(e) => setMintDesc(e.target.value)}
+                  style={{ padding: 8, borderRadius: 6, border: "1px solid #ccc", background: "#fff", color: "#1a1a1a" }}
+                />
+                <input
+                  placeholder="Image URL"
+                  value={mintImage}
+                  onChange={(e) => setMintImage(e.target.value)}
+                  style={{ padding: 8, borderRadius: 6, border: "1px solid #ccc", background: "#fff", color: "#1a1a1a" }}
+                />
+                <input
+                  placeholder="Token URI (ex: https://…)"
+                  value={mintUri}
+                  onChange={(e) => setMintUri(e.target.value)}
+                  style={{ padding: 8, borderRadius: 6, border: "1px solid #ccc", background: "#fff", color: "#1a1a1a" }}
+                />
+                <button
+                  onClick={handleMint}
+                  disabled={isMintPending || !mintUri.trim()}
+                  style={{ padding: 10, borderRadius: 8, border: "1px solid #2a6b4a", background: "#2a6b4a", color: "#fff" }}
+                >
+                  {isMintPending ? "Envoi…" : "Minter"}
+                </button>
+                {mintError && <span style={{ color: "#b52a2a" }}>{mintError.message}</span>}
+              </div>
+            </section>
+          )}
+
+          <section style={{ marginBottom: 32, padding: 20, background: "#f5f5f5", border: "1px solid #e0e0e0", borderRadius: 12 }}>
+            <h2 style={{ marginTop: 0, color: "#1a1a1a" }}>Mettre en vente</h2>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <input
+                placeholder="Token ID"
+                value={listTokenId}
+                onChange={(e) => setListTokenId(e.target.value)}
+                style={{ padding: 8, borderRadius: 6, border: "1px solid #ccc", background: "#fff", color: "#1a1a1a", width: 100 }}
+              />
+              <input
+                placeholder="Prix (ETH)"
+                value={listPrice}
+                onChange={(e) => setListPrice(e.target.value)}
+                style={{ padding: 8, borderRadius: 6, border: "1px solid #ccc", background: "#fff", color: "#1a1a1a", width: 120 }}
+              />
+              <button
+                onClick={handleList}
+                disabled={isListPending}
+                style={{ padding: 10, borderRadius: 8, border: "1px solid #2a6b4a", background: "#2a6b4a", color: "#fff" }}
+              >
+                {isListPending ? "Envoi…" : "Mettre en vente"}
+              </button>
+            </div>
+          </section>
+
+          <section style={{ marginBottom: 32, padding: 20, background: "#f5f5f5", border: "1px solid #e0e0e0", borderRadius: 12 }}>
+            <h2 style={{ marginTop: 0, color: "#1a1a1a" }}>Acheter</h2>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <input
+                placeholder="Token ID"
+                value={buyTokenId}
+                onChange={(e) => setBuyTokenId(e.target.value)}
+                style={{ padding: 8, borderRadius: 6, border: "1px solid #ccc", background: "#fff", color: "#1a1a1a", width: 100 }}
+              />
+              <button
+                onClick={() => {
+                  const id = buyTokenId.trim();
+                  if (id === "") return;
+                  const tokenId = BigInt(id);
+                  const price = prompt("Prix en ETH pour ce token ?");
+                  if (price) handleBuy(tokenId, parseEther(price));
+                }}
+                disabled={isBuyPending}
+                style={{ padding: 10, borderRadius: 8, border: "1px solid #3a5a2a", background: "#3a5a2a", color: "#fff" }}
+              >
+                {isBuyPending ? "Envoi…" : "Acheter (saisir prix)"}
+              </button>
+            </div>
+          </section>
+
+          <section style={{ padding: 20, background: "#f5f5f5", border: "1px solid #e0e0e0", borderRadius: 12 }}>
+            <h2 style={{ marginTop: 0, color: "#1a1a1a" }}>Liste des tokens</h2>
+            <TokenList
+              userAddress={address!}
+              contractAddress={contractAddress}
+              onCancelListing={handleCancelListing}
+              onBuy={handleBuy}
+              isCancelPending={isCancelPending}
+              isBuyPending={isBuyPending}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TokenList({
+  userAddress,
+  contractAddress,
+  onCancelListing,
+  onBuy,
+  isCancelPending,
+  isBuyPending,
+}: {
+  userAddress: `0x${string}`;
+  contractAddress: `0x${string}`;
+  onCancelListing: (tokenId: bigint) => void;
+  onBuy: (tokenId: bigint, priceWei: bigint) => void;
+  isCancelPending: boolean;
+  isBuyPending: boolean;
+}) {
+  const [tokenIds, setTokenIds] = useState<bigint[]>([]);
+  const [nextId, setNextId] = useState(0);
+
+  useReadContract({
+    address: contractAddress,
+    abi: dufyNftAbi,
+    functionName: "balanceOf",
+    args: [userAddress],
+  });
+
+  const loadTokens = () => {
+    const ids: bigint[] = [];
+    for (let i = 0; i <= nextId + 20; i++) ids.push(BigInt(i));
+    setTokenIds(ids);
+    setNextId((n) => n + 20);
+  };
+
+  return (
+    <div>
+      <button
+        onClick={loadTokens}
+        style={{ marginBottom: 16, padding: "8px 16px", borderRadius: 8, border: "1px solid #888", background: "#333", color: "#fff" }}
+      >
+        Charger les tokens
+      </button>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+        {tokenIds.map((tokenId) => (
+          <TokenCard
+            key={String(tokenId)}
+            tokenId={tokenId}
+            contractAddress={contractAddress}
+            userAddress={userAddress}
+            onCancelListing={onCancelListing}
+            onBuy={onBuy}
+            isCancelPending={isCancelPending}
+            isBuyPending={isBuyPending}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TokenCard({
+  tokenId,
+  contractAddress,
+  userAddress,
+  onCancelListing,
+  onBuy,
+  isCancelPending,
+  isBuyPending,
+}: {
+  tokenId: bigint;
+  contractAddress: `0x${string}`;
+  userAddress: `0x${string}`;
+  onCancelListing: (tokenId: bigint) => void;
+  onBuy: (tokenId: bigint, priceWei: bigint) => void;
+  isCancelPending: boolean;
+  isBuyPending: boolean;
+}) {
+  const { data: owner, error: ownerError } = useReadContract({
+    address: contractAddress,
+    abi: dufyNftAbi,
+    functionName: "ownerOf",
+    args: [tokenId],
+  });
+  const { data: listing } = useReadContract({
+    address: contractAddress,
+    abi: dufyNftAbi,
+    functionName: "listings",
+    args: [tokenId],
+  });
+  const { data: fingerprint } = useReadContract({
+    address: contractAddress,
+    abi: dufyNftAbi,
+    functionName: "getTokenFingerprint",
+    args: [tokenId],
+  });
+  const { data: uri } = useReadContract({
+    address: contractAddress,
+    abi: dufyNftAbi,
+    functionName: "tokenURI",
+    args: [tokenId],
+  });
+
+  if (ownerError || owner === undefined) return null;
+  const isOwnedByUser = owner && (owner as string).toLowerCase() === userAddress.toLowerCase();
+  const isListed = listing && Array.isArray(listing) && (listing as [string, bigint])[1] > 0n;
+  const priceWei = listing && Array.isArray(listing) ? (listing as [string, bigint])[1] : 0n;
+
+  return (
+    <div
+      style={{
+        padding: 16,
+        background: "#fff",
+        borderRadius: 12,
+        border: "1px solid #ddd",
+        minWidth: 220,
+        color: "#1a1a1a",
+      }}
+    >
+      <div style={{ fontSize: 12, color: "#555" }}>Token #{String(tokenId)}</div>
+      {uri != null && String(uri).length > 0 ? (
+        <div style={{ marginTop: 8 }}>
+          <a href={String(uri)} target="_blank" rel="noreferrer" style={{ fontSize: 14, color: "#1565c0" }}>
+            Métadonnées
+          </a>
+        </div>
+      ) : null}
+      {fingerprint != null ? (
+        <div style={{ marginTop: 4, fontSize: 11, wordBreak: "break-all", color: "#555" }}>
+          Empreinte: {String(fingerprint).slice(0, 18)}…
+        </div>
+      ) : null}
+      <div style={{ marginTop: 8, fontSize: 12, color: "#333" }}>
+        Propriétaire: {owner != null ? `${String(owner).slice(0, 6)}…${String(owner).slice(-4)}` : "—"}
+      </div>
+      {isListed ? <div style={{ marginTop: 4, color: "#0d7d0d", fontWeight: 500 }}>En vente: {formatEther(priceWei)} ETH</div> : null}
+      <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+        {isOwnedByUser && isListed ? (
+          <button
+            onClick={() => onCancelListing(tokenId)}
+            disabled={isCancelPending}
+            style={{ padding: 8, borderRadius: 6, border: "1px solid #a44", background: "#c44", color: "#fff", fontSize: 12 }}
+          >
+            Annuler la vente
+          </button>
+        ) : null}
+        {isOwnedByUser && !isListed ? (
+          <span style={{ fontSize: 12, color: "#555" }}>Vous possédez ce token. Mettez-le en vente ci‑dessus.</span>
+        ) : null}
+        {!isOwnedByUser && isListed ? (
+          <button
+            onClick={() => onBuy(tokenId, priceWei)}
+            disabled={isBuyPending}
+            style={{ padding: 8, borderRadius: 6, border: "1px solid #2a5a2a", background: "#2a5a2a", color: "#fff", fontSize: 12 }}
+          >
+            Acheter ({formatEther(priceWei)} ETH)
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export default App;
