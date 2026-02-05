@@ -24,6 +24,7 @@ export default defineConfig({
       chainId: 31337,
       type: "edr-simulated",
       chainType: "l1",
+      blockGasLimit: 30_000_000,   // au moins 21M pour accepter la transaction
     },
     localhost: {
       url: "http://127.0.0.1:8545",

@@ -3,8 +3,76 @@ import { injected } from "wagmi/connectors";
 import { localhostChain, contractAddress } from "./config";
 import { useReadContract, useWriteContract, useWatchContractEvent } from "wagmi";
 import { dufyNftAbi } from "./abi";
-import { formatEther, parseEther, keccak256, toHex } from "viem";
+import { formatEther, parseEther, keccak256, toHex, decodeErrorResult } from "viem";
 import { useState } from "react";
+
+
+/** Map decoded contract error to a French message. */
+function formatDecodedError(errorName: string, args: unknown[]): string {
+  switch (errorName) {
+    case "NotTokenOwner":
+      return `Vous n'êtes pas le propriétaire du token #${args[0]?.toString() ?? "?"}.`;
+    case "NotListed":
+      return `Le token #${args[0]?.toString() ?? "?"} n'est pas en vente.`;
+    case "NotSeller":
+      return `Vous n'êtes pas le vendeur du token #${args[0]?.toString() ?? "?"}.`;
+    case "WrongPrice":
+      return `Prix incorrect pour le token #${args[0]?.toString() ?? "?"} (attendu: ${args[1]?.toString() ?? "?"}, reçu: ${args[2]?.toString() ?? "?"}).`;
+    case "TransferFailed":
+      return "Le transfert d'ETH a échoué.";
+    default:
+      return `${errorName}${args?.length ? `: ${args.join(", ")}` : ""}`;
+  }
+}
+
+/** Decode contract revert data into a readable French message. */
+function getReadableError(err: unknown): string {
+  console.log("getReadableError: ", err);
+  if (err == null) return "";
+  const e = err as {
+    cause?: { data?: unknown; raw?: `0x${string}`; errorName?: string; args?: unknown[] };
+    data?: { data?: `0x${string}`; errorName?: string; args?: unknown[] };
+    raw?: `0x${string}`;
+    shortMessage?: string;
+    message?: string;
+  };
+
+  // 1) Use already-decoded error (viem ContractFunctionRevertedError.data)
+  const decoded = e.data ?? (e.cause as { errorName?: string; args?: unknown[] } | undefined);
+  if (decoded?.errorName && Array.isArray(decoded.args)) {
+    const msg = formatDecodedError(decoded.errorName, decoded.args);
+    if (msg) return msg;
+  }
+
+  // 2) Raw revert data: from .raw or .cause.raw or .data.data
+  const raw =
+    (e as { raw?: `0x${string}` }).raw ??
+    (e.cause as { raw?: `0x${string}` } | undefined)?.raw ??
+    (e.data as { data?: `0x${string}` } | undefined)?.data ??
+    (e.cause as { data?: `0x${string}` } | undefined)?.data;
+  if (raw && typeof raw === "string" && raw.startsWith("0x") && raw.length > 10) {
+    try {
+      const result = decodeErrorResult({
+        abi: dufyNftAbi as readonly unknown[] as import("viem").Abi,
+        data: raw as `0x${string}`,
+      });
+      return formatDecodedError(result.errorName, result.args ?? []);
+    } catch {
+      // decode failed, fall through
+    }
+  }
+
+  // 3) Friendly fallback when node only returns "Internal error"
+  const msg = e.shortMessage ?? (e as { message?: string }).message ?? "";
+  if (typeof msg === "string" && msg.includes("Internal error")) {
+    return "Le contrat a refusé l'appel. Vérifiez que vous êtes le propriétaire du token pour « Mettre en vente », ou que le token est en vente et que le prix est correct pour « Acheter ».";
+  }
+
+  return msg || String(err);
+}
+
+
+
 
 function App() {
   const chainId = useChainId();
@@ -37,10 +105,16 @@ function App() {
 
   const isOwner = address && owner && address.toLowerCase() === (owner as string).toLowerCase();
 
-  const { writeContract: mint, isPending: isMintPending, error: mintError } = useWriteContract();
-  const { writeContract: listForSale, isPending: isListPending } = useWriteContract();
-  const { writeContract: cancelListing, isPending: isCancelPending } = useWriteContract();
-  const { writeContract: buy, isPending: isBuyPending } = useWriteContract();
+  const { writeContract: mint, isPending: isMintPending, error: mintError } = useWriteContract({
+    onError: (error:any) => {
+      alert(getReadableError(error));
+    },
+  });
+  const { writeContract: listForSale, isPending: isListPending, error: listError } = useWriteContract();
+  const { writeContract: cancelListing, isPending: isCancelPending, error: cancelError } = useWriteContract();
+  const { writeContract: buy, isPending: isBuyPending, error: buyError } = useWriteContract();
+
+
 
   useWatchContractEvent({
     address: hasContract ? contractAddress : undefined,
@@ -59,6 +133,7 @@ function App() {
       abi: dufyNftAbi,
       functionName: "mint",
       args: [address!, mintUri.trim(), fingerprint],
+      gas: 16000000n,
     });
   };
 
@@ -71,6 +146,7 @@ function App() {
       abi: dufyNftAbi,
       functionName: "listForSale",
       args: [tokenId, priceWei],
+      gas: 16000000n,
     });
   };
 
@@ -81,6 +157,7 @@ function App() {
       abi: dufyNftAbi,
       functionName: "cancelListing",
       args: [tokenId],
+      gas: 16000000n,
     });
   };
 
@@ -93,6 +170,7 @@ function App() {
       functionName: "buy",
       args: [tokenId],
       value: priceWei,
+      gas: 16000000n,
     } as never);
   };
 
@@ -188,7 +266,7 @@ function App() {
                 >
                   {isMintPending ? "Envoi…" : "Minter"}
                 </button>
-                {mintError && <span style={{ color: "#b52a2a" }}>{mintError.message}</span>}
+                {mintError && <p style={{ color: "#b52a2a", margin: "8px 0 0 0" }}>{getReadableError(mintError)}</p>}
               </div>
             </section>
           )}
@@ -216,6 +294,7 @@ function App() {
                 {isListPending ? "Envoi…" : "Mettre en vente"}
               </button>
             </div>
+            {listError && <p style={{ color: "#b52a2a", margin: "8px 0 0 0" }}>{getReadableError(listError)}</p>}
           </section>
 
           <section style={{ marginBottom: 32, padding: 20, background: "#f5f5f5", border: "1px solid #e0e0e0", borderRadius: 12 }}>
@@ -241,10 +320,12 @@ function App() {
                 {isBuyPending ? "Envoi…" : "Acheter (saisir prix)"}
               </button>
             </div>
+            {buyError && <p style={{ color: "#b52a2a", margin: "8px 0 0 0" }}>{getReadableError(buyError)}</p>}
           </section>
-
+              
           <section style={{ padding: 20, background: "#f5f5f5", border: "1px solid #e0e0e0", borderRadius: 12 }}>
             <h2 style={{ marginTop: 0, color: "#1a1a1a" }}>Liste des tokens</h2>
+            {cancelError && <p style={{ color: "#b52a2a", margin: "8px 0 0 0" }}>{getReadableError(cancelError)}</p>}
             <TokenList
               userAddress={address!}
               contractAddress={contractAddress}
@@ -285,11 +366,18 @@ function TokenList({
     args: [userAddress],
   });
 
+  const { data: nextTokenId } = useReadContract({
+    address: contractAddress,
+    abi: dufyNftAbi,
+    functionName: "nextTokenId",
+  });
+  
   const loadTokens = () => {
+    const mintedTokensCount = Number(nextTokenId ?? 0);
     const ids: bigint[] = [];
-    for (let i = 0; i <= nextId + 20; i++) ids.push(BigInt(i));
+    for (let i = 0; i < mintedTokensCount; i++) ids.push(BigInt(i));
     setTokenIds(ids);
-    setNextId((n) => n + 20);
+    setNextId(Number(nextTokenId));
   };
 
   return (

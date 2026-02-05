@@ -6,9 +6,9 @@ import type { TypedContractEvent, TypedDeferredTopicFilter, TypedEventLog, Typed
   
 
   export interface DufyNFTInterface extends Interface {
-    getFunction(nameOrSignature: "approve" | "balanceOf" | "buy" | "cancelListing" | "getApproved" | "getListingPrice" | "getTokenFingerprint" | "isApprovedForAll" | "listForSale" | "listings" | "mint" | "name" | "owner" | "ownerOf" | "renounceOwnership" | "royaltyInfo" | "safeTransferFrom(address,address,uint256)" | "safeTransferFrom(address,address,uint256,bytes)" | "setApprovalForAll" | "supportsInterface" | "symbol" | "tokenFingerprint" | "tokenURI" | "transferFrom" | "transferOwnership"): FunctionFragment;
+    getFunction(nameOrSignature: "approve" | "balanceOf" | "buy" | "cancelListing" | "getApproved" | "getListingPrice" | "getTokenFingerprint" | "isApprovedForAll" | "listForSale" | "listings" | "mint" | "name" | "nextTokenId" | "owner" | "ownerOf" | "renounceOwnership" | "royaltyInfo" | "safeTransferFrom(address,address,uint256)" | "safeTransferFrom(address,address,uint256,bytes)" | "setApprovalForAll" | "supportsInterface" | "symbol" | "tokenFingerprint" | "tokenURI" | "transferFrom" | "transferOwnership"): FunctionFragment;
 
-    getEvent(nameOrSignatureOrTopic: "Approval" | "ApprovalForAll" | "BatchMetadataUpdate" | "ListedForSale" | "ListingCancelled" | "MetadataUpdate" | "OwnershipTransferred" | "Sold" | "Transfer"): EventFragment;
+    getEvent(nameOrSignatureOrTopic: "Approval" | "ApprovalForAll" | "BatchMetadataUpdate" | "ListedForSale" | "ListingCancelled" | "MetadataUpdate" | "Minted" | "OwnershipTransferred" | "RoyaltyPaid" | "Sold" | "Transfer"): EventFragment;
 
     encodeFunctionData(functionFragment: 'approve', values: [AddressLike, BigNumberish]): string;
 encodeFunctionData(functionFragment: 'balanceOf', values: [AddressLike]): string;
@@ -22,6 +22,7 @@ encodeFunctionData(functionFragment: 'listForSale', values: [BigNumberish, BigNu
 encodeFunctionData(functionFragment: 'listings', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'mint', values: [AddressLike, string, BytesLike]): string;
 encodeFunctionData(functionFragment: 'name', values?: undefined): string;
+encodeFunctionData(functionFragment: 'nextTokenId', values?: undefined): string;
 encodeFunctionData(functionFragment: 'owner', values?: undefined): string;
 encodeFunctionData(functionFragment: 'ownerOf', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'renounceOwnership', values?: undefined): string;
@@ -48,6 +49,7 @@ decodeFunctionResult(functionFragment: 'listForSale', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'listings', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'mint', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'name', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'nextTokenId', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'owner', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'ownerOf', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'renounceOwnership', data: BytesLike): Result;
@@ -136,10 +138,34 @@ decodeFunctionResult(functionFragment: 'transferOwnership', data: BytesLike): Re
 
   
 
+    export namespace MintedEvent {
+      export type InputTuple = [tokenId: BigNumberish, to: AddressLike, uri: string, fingerprint: BytesLike];
+      export type OutputTuple = [tokenId: bigint, to: string, uri: string, fingerprint: string];
+      export interface OutputObject {tokenId: bigint, to: string, uri: string, fingerprint: string };
+      export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
+      export type Filter = TypedDeferredTopicFilter<Event>
+      export type Log = TypedEventLog<Event>
+      export type LogDescription = TypedLogDescription<Event>
+    }
+
+  
+
     export namespace OwnershipTransferredEvent {
       export type InputTuple = [previousOwner: AddressLike, newOwner: AddressLike];
       export type OutputTuple = [previousOwner: string, newOwner: string];
       export interface OutputObject {previousOwner: string, newOwner: string };
+      export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
+      export type Filter = TypedDeferredTopicFilter<Event>
+      export type Log = TypedEventLog<Event>
+      export type LogDescription = TypedLogDescription<Event>
+    }
+
+  
+
+    export namespace RoyaltyPaidEvent {
+      export type InputTuple = [tokenId: BigNumberish, receiver: AddressLike, amount: BigNumberish];
+      export type OutputTuple = [tokenId: bigint, receiver: string, amount: bigint];
+      export interface OutputObject {tokenId: bigint, receiver: string, amount: bigint };
       export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
       export type Filter = TypedDeferredTopicFilter<Event>
       export type Log = TypedEventLog<Event>
@@ -297,6 +323,14 @@ decodeFunctionResult(functionFragment: 'transferOwnership', data: BytesLike): Re
     name: TypedContractMethod<
       [],
       [string],
+      'view'
+    >
+    
+
+    
+    nextTokenId: TypedContractMethod<
+      [],
+      [bigint],
       'view'
     >
     
@@ -468,6 +502,11 @@ getFunction(nameOrSignature: 'name'): TypedContractMethod<
       [string],
       'view'
     >;
+getFunction(nameOrSignature: 'nextTokenId'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >;
 getFunction(nameOrSignature: 'owner'): TypedContractMethod<
       [],
       [string],
@@ -540,7 +579,9 @@ getEvent(key: 'BatchMetadataUpdate'): TypedContractEvent<BatchMetadataUpdateEven
 getEvent(key: 'ListedForSale'): TypedContractEvent<ListedForSaleEvent.InputTuple, ListedForSaleEvent.OutputTuple, ListedForSaleEvent.OutputObject>;
 getEvent(key: 'ListingCancelled'): TypedContractEvent<ListingCancelledEvent.InputTuple, ListingCancelledEvent.OutputTuple, ListingCancelledEvent.OutputObject>;
 getEvent(key: 'MetadataUpdate'): TypedContractEvent<MetadataUpdateEvent.InputTuple, MetadataUpdateEvent.OutputTuple, MetadataUpdateEvent.OutputObject>;
+getEvent(key: 'Minted'): TypedContractEvent<MintedEvent.InputTuple, MintedEvent.OutputTuple, MintedEvent.OutputObject>;
 getEvent(key: 'OwnershipTransferred'): TypedContractEvent<OwnershipTransferredEvent.InputTuple, OwnershipTransferredEvent.OutputTuple, OwnershipTransferredEvent.OutputObject>;
+getEvent(key: 'RoyaltyPaid'): TypedContractEvent<RoyaltyPaidEvent.InputTuple, RoyaltyPaidEvent.OutputTuple, RoyaltyPaidEvent.OutputObject>;
 getEvent(key: 'Sold'): TypedContractEvent<SoldEvent.InputTuple, SoldEvent.OutputTuple, SoldEvent.OutputObject>;
 getEvent(key: 'Transfer'): TypedContractEvent<TransferEvent.InputTuple, TransferEvent.OutputTuple, TransferEvent.OutputObject>;
 
@@ -570,8 +611,16 @@ getEvent(key: 'Transfer'): TypedContractEvent<TransferEvent.InputTuple, Transfer
       MetadataUpdate: TypedContractEvent<MetadataUpdateEvent.InputTuple, MetadataUpdateEvent.OutputTuple, MetadataUpdateEvent.OutputObject>;
     
 
+      'Minted(uint256,address,string,bytes32)': TypedContractEvent<MintedEvent.InputTuple, MintedEvent.OutputTuple, MintedEvent.OutputObject>;
+      Minted: TypedContractEvent<MintedEvent.InputTuple, MintedEvent.OutputTuple, MintedEvent.OutputObject>;
+    
+
       'OwnershipTransferred(address,address)': TypedContractEvent<OwnershipTransferredEvent.InputTuple, OwnershipTransferredEvent.OutputTuple, OwnershipTransferredEvent.OutputObject>;
       OwnershipTransferred: TypedContractEvent<OwnershipTransferredEvent.InputTuple, OwnershipTransferredEvent.OutputTuple, OwnershipTransferredEvent.OutputObject>;
+    
+
+      'RoyaltyPaid(uint256,address,uint256)': TypedContractEvent<RoyaltyPaidEvent.InputTuple, RoyaltyPaidEvent.OutputTuple, RoyaltyPaidEvent.OutputObject>;
+      RoyaltyPaid: TypedContractEvent<RoyaltyPaidEvent.InputTuple, RoyaltyPaidEvent.OutputTuple, RoyaltyPaidEvent.OutputObject>;
     
 
       'Sold(uint256,address,address,uint256)': TypedContractEvent<SoldEvent.InputTuple, SoldEvent.OutputTuple, SoldEvent.OutputObject>;

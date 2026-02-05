@@ -27,6 +27,8 @@ contract DufyNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable, Reentrancy
     event ListedForSale(uint256 indexed tokenId, address indexed seller, uint256 price);
     event ListingCancelled(uint256 indexed tokenId);
     event Sold(uint256 indexed tokenId, address indexed from, address indexed to, uint256 price);
+    event Minted(uint256 indexed tokenId, address indexed to, string uri, bytes32 fingerprint);
+    event RoyaltyPaid(uint256 indexed tokenId, address indexed receiver, uint256 amount);
 
     error NotListed(uint256 tokenId);
     error WrongPrice(uint256 tokenId, uint256 expected, uint256 sent);
@@ -61,6 +63,7 @@ contract DufyNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable, Reentrancy
         _safeMint(to, tokenId);
         _setTokenURI(tokenId, uri);
         tokenFingerprint[tokenId] = fingerprint;
+        emit Minted(tokenId, to, uri, fingerprint);
     }
 
     /**
@@ -119,6 +122,7 @@ contract DufyNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable, Reentrancy
             // wake-disable-next-line reentrancy
             (okRoyalty,) = payable(royaltyReceiver).call{value: royaltyAmount}("");
             if (!okRoyalty) revert TransferFailed();
+            emit RoyaltyPaid(tokenId, royaltyReceiver, royaltyAmount);
         }
     }
 
@@ -131,6 +135,11 @@ contract DufyNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable, Reentrancy
     /// @dev Returns listing price for a token (0 if not listed).
     function getListingPrice(uint256 tokenId) external view returns (uint256) {
         return listings[tokenId].price;
+    }
+
+    /// @dev Returns the next token ID that will be assigned (equals the number of minted tokens).
+    function nextTokenId() external view returns (uint256) {
+        return _nextTokenId;
     }
 
     function _baseURI() internal pure override returns (string memory) {
