@@ -16,10 +16,10 @@ Donc le flow est ainsi:
 * Pour ma part, j'ai cree 3 compte,
     > le premier qui est l'import de Account#0 de hardhat, c'est celui-ci qui a deployer le contrat, donc c'est le proprietaire (owner)
     > le deuxime est l'import de Account#1 de hardhat, je l'ai configurer pour etre le compte de l'artiste, c'est donc ce compte qui va 
-      recevoir les royalies.
-    > le troisieme est l'import de Account#2 de hardhat, celui ci va etre notre premier acheter/client.
+      recevoir les royalies. Pour se faire, son adresse doit etre set dans le fichier de deployement du contrat.
+    > le troisieme est l'import de Account#2 de hardhat, celui ci va etre notre premier acheteur/client.
 * Une fois que ces compte cree, il faut connecter MetaMask a notre reseau avec la bonne chainId et RPC server URL.
-* Ceci est globalement le setup necessaires.
+* Ceci est globalement le setup necessaire.
 
 Pour tester le tout: 
 * On commencer par "Minter" un nft (creer un nft), il y a que le Account#0 qui peut le faire car c'est lui le proprietaire du contrat.
@@ -34,7 +34,7 @@ Pour tester le tout:
         ' Est-ce qu'on a besoin d'ajouter un post-fetch hash_validation pour les donnees off-chain ?
 
 * Une fois le nft "minte", on doit le mettre en vente.
-        - ceci va mettre un prix sur le nft et le passer en escrow au contrat (adresse du contrat), c'est notre notaire.
+        - ceci va mettre un prix sur le nft et le passer en escrow au contrat (adresse du contrat), le contrat est notre notaire.
         - le contrat le garde tant qu'il y a pas d'acheteur.
 
         ' Actuellement, j'ai pas d'acte d'annulation de vente, est-ce qu'on en a besoin ? 
@@ -51,4 +51,3 @@ Pour tester le tout:
 
 /!\ Attention, des fois la page web de MetaMask met du temps pour se sync avec l'etat de notre blockchain, pour ne pas se tromper toujours se fier 
     au logs de npx hardhat node et au state de notre UI.
-    
