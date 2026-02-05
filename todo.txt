@@ -9,3 +9,4 @@ la logique serait :
     Afficher par exemple “Empreinte OK / invalide”.
 
 * est-ce qu'on a vraiment besoin de abi.ts ?!
+* voir pourquoi des fois le RoyaliesSentEvent n'est pas emis !  
