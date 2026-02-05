@@ -1,0 +1,54 @@
+Donc maintenant on a une premiere bonne version du projet: 
+* On a un backend pour faire tourner le reseau hardhat (la blockchain) qui a concience du contrat.
+* On a un frontend pour avoir notre dapp et pouvoir interagir visuellement avec la blockchain ainsi que notre contrat. Le frontend 
+est connecte a MetaMask pour signer toutes les transactions.
+
+Donc le flow est ainsi:
+* On commence par set la blockchain, donc dans notre backend, on s'assure que notre contrat n'a pas d'erreur, 
+  on s'assure que notre script de deployement est bon et qu'on a bien set le bon receveur des royalies (le compte de l'artiste)
+* On lance le hardhat network (on donne vie a notre blockchain), et on s'interssera au listing des comptes que hardhat nous met a 
+  disposition.
+* dans un autre terminal, on deploie le contrat apres de l'avoir compiler et tester. Comme ca, notre blockchain est maintenant 
+  conciente de notre contrat et aussi de l'adresse de l'artiste.
+* On recupere l'adresse du contrat et on l'a met dans le .env de notre dapp afin que le pipeline soit set.
+* Une fois que le backend est set, on passe au frontend. Ici, on a que a lancer le server Vite.
+* Une fois sur le navigateur, il faut maintenant configurer MetaMask.
+* Pour ma part, j'ai cree 3 compte,
+    > le premier qui est l'import de Account#0 de hardhat, c'est celui-ci qui a deployer le contrat, donc c'est le proprietaire (owner)
+    > le deuxime est l'import de Account#1 de hardhat, je l'ai configurer pour etre le compte de l'artiste, c'est donc ce compte qui va 
+      recevoir les royalies.
+    > le troisieme est l'import de Account#2 de hardhat, celui ci va etre notre premier acheter/client.
+* Une fois que ces compte cree, il faut connecter MetaMask a notre reseau avec la bonne chainId et RPC server URL.
+* Ceci est globalement le setup necessaires.
+
+Pour tester le tout: 
+* On commencer par "Minter" un nft (creer un nft), il y a que le Account#0 qui peut le faire car c'est lui le proprietaire du contrat.
+    > Pour y arriver il faut reseigner le formulaire avec les infos suivante:
+        - name, descript, imageURL qui sont les donnees brutes du nft. Ces donnes vont etre hashees, et le hash va etre stockee on-chain.
+        - tokenURI qui est l'endpoint qui permet de fetch les donnees depuis l'off-chain. Le tokenURI va etre stocke on-chain, c'est notre
+          pointeur vers le monde off-chain.
+        - Ceci va nous couter un peu en frais.
+        
+        ' On a fait ceci car si non on devrais stocker bcp d'information on-chain, cette strategie nous permet de stocker un hash(checksum)
+          et un pointeur (uri endpoint). Pour des tests facile, j'ai utilise https://jsonbin.io comme stockage cloud ephemere (notre off-chain)
+        ' Est-ce qu'on a besoin d'ajouter un post-fetch hash_validation pour les donnees off-chain ?
+
+* Une fois le nft "minte", on doit le mettre en vente.
+        - ceci va mettre un prix sur le nft et le passer en escrow au contrat (adresse du contrat), c'est notre notaire.
+        - le contrat le garde tant qu'il y a pas d'acheteur.
+
+        ' Actuellement, j'ai pas d'acte d'annulation de vente, est-ce qu'on en a besoin ? 
+
+* Une fois le nft est mis en vente, on peut switcher vers Account#2 pour l'acheter.
+        - ceci va l'acheter au Seller(Account#0), avec l'intermediare de notre escrow (Contrat).
+* Une fois l'achat est fait, on peut aller faire les comptes et s'assurer que le Seller a recu 50% de l'argent, et que l'artiste a recu 50% en 
+  redevence. (c'est notre config actuelle, 50% de royalies)
+* On s'assure aussi que le nft a change de proprietaire.
+
+
+* Voila le flow, normalement j'ai rien oublier !
+
+
+/!\ Attention, des fois la page web de MetaMask met du temps pour se sync avec l'etat de notre blockchain, pour ne pas se tromper toujours se fier 
+    au logs de npx hardhat node et au state de notre UI.
+    

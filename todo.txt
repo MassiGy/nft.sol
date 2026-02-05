@@ -1,4 +1,5 @@
-* ajouter une verification du hash des donnees brutes stockees off-chain pour s'assurer qu'il est le meme avec le hash stockee on-chain.
+* ajouter une verification du hash des donnees brutes stockees off-chain 
+pour s'assurer qu'il est le meme avec le hash stockee on-chain. (mais est-ce qu'on en a besoin vraiment ?)
 
 la logique serait :
     Lire tokenURI(tokenId) depuis le contrat.
@@ -7,4 +8,4 @@ la logique serait :
     Comparer ce hash au résultat de getTokenFingerprint(tokenId).
     Afficher par exemple “Empreinte OK / invalide”.
 
-* est-ce qu'on a besoin vraiment de abi.ts ?!
+* est-ce qu'on a vraiment besoin de abi.ts ?!
