@@ -38,6 +38,7 @@ Pour tester le tout:
         - le contrat le garde tant qu'il y a pas d'acheteur.
 
         ' Actuellement, j'ai pas d'acte d'annulation de vente, est-ce qu'on en a besoin ? 
+        ~ Reponse du prof: Pas la peine de vous embeter avec ça.
 
 * Une fois le nft est mis en vente, on peut switcher vers Account#2 pour l'acheter.
         - ceci va l'acheter au Seller(Account#0), avec l'intermediare de notre escrow (Contrat).
@@ -51,3 +52,4 @@ Pour tester le tout:
 
 /!\ Attention, des fois la page web de MetaMask met du temps pour se sync avec l'etat de notre blockchain, pour ne pas se tromper toujours se fier 
     au logs de npx hardhat node et au state de notre UI.
+    ~ Reponse du prof: Metamask est parfois long, cela peut être dû à la puissance de votre machine, votre connexion ou encore par vos talents de développeur 😏.
