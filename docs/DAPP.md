@@ -1,6 +1,6 @@
 # Documentation de l’application décentralisée (Dapp)
 
-La dapp permet de se connecter au contrat **DufyNFT** déployé sur le réseau local Hardhat, d’afficher les NFTs (tokenURI, empreinte), de minter (en tant qu’owner), de mettre en vente et d’acheter des tokens. Toutes les transactions sont signées via **MetaMask**.
+La dapp permet de se connecter au contrat **DufyNFT** déployé sur le réseau local Hardhat, d’afficher les NFTs (tokenURI, empreinte), de minter (en tant qu’owner), de mettre en vente, d’acheter et d’annuler une vente. Elle vérifie l’empreinte numérique pour chaque token affiché et affiche un retour (OK / invalide / non vérifiable). Les erreurs du contrat sont décodées et affichées en français. Toutes les transactions sont signées via **MetaMask**.
 
 ## Prérequis
 
@@ -60,7 +60,40 @@ L’interface est accessible sur `http://localhost:5173` (ou le port indiqué pa
 
 Les états des transactions (pending / confirmé / erreur) sont gérés par wagmi et peuvent apparaître dans l’interface ou dans MetaMask.
 
+## Vérification de l'empreinte numérique
+
+Pour chaque token affiché, la dapp récupère le JSON via le `tokenURI`, recalcule le hash des champs `name`, `description` et `image`, et le compare à l'empreinte stockée on-chain (`getTokenFingerprint`). Le résultat est affiché sur la carte du token :
+
+- **Empreinte OK** : le hash des métadonnées off-chain correspond à la fingerprint on-chain.
+- **Empreinte invalide** : les données à l'URL ne correspondent pas (données modifiées ou URL incorrecte).
+- **Empreinte : non vérifiable** : impossible de récupérer le JSON (CORS, 404, erreur réseau).
+
+## Annuler la vente
+
+Le bouton « Annuler la vente » apparaît pour les tokens **que vous avez mis en vente** (vous êtes le vendeur), et non pour le « propriétaire » on-chain : lorsqu'un token est en vente, il est détenu par le contrat (escrow), donc le vendeur est identifié via le listing (`listings(tokenId).seller`).
+
+## Messages d'erreur
+
+Les erreurs personnalisées du contrat (NotTokenOwner, NotListed, WrongPrice, NotSeller, TransferFailed) sont décodées côté client et affichées en français sous les formulaires concernés (Minter, Mettre en vente, Acheter, Annuler la vente).
+
+## Flux utilisateur (schéma)
+
+```mermaid
+flowchart LR
+  A[Connexion MetaMask] --> B{Owner ?}
+  B -->|Oui| C[Minter]
+  B -->|Non| D[Consulter]
+  C --> E[Mettre en vente]
+  E --> F[Contrat escrow]
+  F --> G[Vendeur : Annuler la vente]
+  F --> H[Acheteur : Acheter]
+  H --> I[Royalty + vendeur payés]
+  D --> J[Charger les tokens]
+  J --> K[Vérif. empreinte]
+```
+
 ## Dépannage
+
 
 - **« Wrong network »** : s’assurer que MetaMask est sur le réseau avec chainId 31337 et RPC `http://127.0.0.1:8545`.
 - **Échec des appels au contrat** : vérifier que `VITE_CONTRACT_ADDRESS` correspond bien à l’adresse du contrat déployé sur le nœud auquel MetaMask est connecté.

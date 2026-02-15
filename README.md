@@ -17,6 +17,47 @@ Le projet vise à créer un Smart Contract pour la vente de NFT représentant de
 
 
 
+## Architecture du projet
+
+```mermaid
+flowchart TB
+  subgraph Backend["Backend (Hardhat)"]
+    Compile["Compilation"]
+    Test["Tests unitaires"]
+    Node["Nœud local (RPC)"]
+    Deploy["Déploiement Ignition"]
+    Compile --> Test
+    Test --> Node
+    Node --> Deploy
+  end
+
+  subgraph Contract["Smart Contract DufyNFT"]
+    ERC721["ERC-721"]
+    Fingerprint["Empreinte par token"]
+    Royalty["Royalties EIP-2981"]
+    Sales["Ventes on-chain"]
+    ERC721 --> Fingerprint
+    ERC721 --> Royalty
+    ERC721 --> Sales
+  end
+
+  subgraph Frontend["Frontend (Dapp)"]
+    React["React + Vite"]
+    Wagmi["wagmi + viem"]
+    UI["Interface: mint, vente, achat, annulation, vérif. empreinte"]
+    React --> Wagmi
+    Wagmi --> UI
+  end
+
+  MetaMask["MetaMask"]
+  Deploy --> Contract
+  Contract --> Frontend
+  UI <--> MetaMask
+  MetaMask <--> Node
+```
+
+Voir [docs/FLOW.md](docs/FLOW.md) pour les diagrammes détaillés du flux (setup, vente, vérification empreinte).
+
 ## Restitution
 
 Il est nécessaire de tester le Smart Contract, il est donc demandé de rédiger des tests unitaires ainsi que de la documentation à propos du Smart Contract mais aussi de l'application décentralisée.
@@ -61,7 +102,7 @@ Les tests (Mocha/Chai) couvrent le déploiement, le mint, l’empreinte numériq
 
 ## Application décentralisée (Dapp)
 
-La dapp (React + wagmi) permet de se connecter avec MetaMask, d’afficher les NFTs (tokenURI, empreinte), de minter (owner), de mettre en vente et d’acheter des tokens.
+La dapp (React + wagmi) permet de se connecter avec MetaMask, d’afficher les NFTs (tokenURI, empreinte), de minter (owner), de mettre en vente, d’acheter et d’annuler une vente. Elle vérifie l’empreinte numérique pour chaque token affiché (fetch du JSON via tokenURI, comparaison du hash avec la fingerprint on-chain) et affiche « Empreinte OK », « Empreinte invalide » ou « Non vérifiable ». Les erreurs du contrat sont décodées et affichées en français.
 
 1. Configurer MetaMask : réseau personnalisé avec RPC `http://127.0.0.1:8545` et Chain ID `31337`.
 2. Dans le dossier `dapp/`, créer `.env` avec l’adresse du contrat déployé :
@@ -76,7 +117,12 @@ La dapp (React + wagmi) permet de se connecter avec MetaMask, d’afficher les N
 
 Voir [docs/DAPP.md](docs/DAPP.md) pour le détail (configuration, utilisation, dépannage).
 
+## CI/CD
+
+Une pipeline GitLab (`.gitlab-ci.yml`) exécute `npm ci`, `npm run compile` et `npm run test` sur les branches et merge requests.
+
 ## Documentation
 
-- **[docs/SMART_CONTRACT.md](docs/SMART_CONTRACT.md)** : objectif du contrat, rôles, fonctions (mint, listForSale, buy, royaltyInfo), format de l’empreinte (hash des métadonnées JSON : name, description, image), calcul des royalties (EIP-2981, basis points).
-- **[docs/DAPP.md](docs/DAPP.md)** : lancement du nœud, déploiement, configuration MetaMask et adresse du contrat, lancement de la dapp, utilisation de l’interface (connexion, consultation des NFTs, mint, mise en vente, achat).
+- **[docs/SMART_CONTRACT.md](docs/SMART_CONTRACT.md)** : objectif du contrat, rôles, fonctions (mint, listForSale, buy, cancelListing, royaltyInfo, nextTokenId), format de l’empreinte, royalties EIP-2981, événements et erreurs.
+- **[docs/DAPP.md](docs/DAPP.md)** : configuration réseau, lancement de la dapp, utilisation (connexion, mint, vente, achat, annulation, vérification empreinte, messages d’erreur).
+- **[docs/FLOW.md](docs/FLOW.md)** : diagrammes Mermaid du flux projet (setup, cycle de vente, vérification de l’empreinte).

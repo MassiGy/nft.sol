@@ -58,11 +58,18 @@ Exemple (hors chaîne) :
   `royaltyAmount = (salePrice * royaltyBasisPoints) / 10000`
 - À chaque `buy`, le contrat calcule cette part et la verse au `royaltyReceiver` ; le reste est envoyé au vendeur.
 
+## Lecture (suite)
+
+- **`nextTokenId()`**  
+  Retourne le prochain tokenId qui sera attribué (égal au nombre de tokens déjà mintés). Utile pour la dapp pour ne charger que les tokens existants.
+
 ## Événements
 
 - `ListedForSale(tokenId, seller, price)`  
 - `ListingCancelled(tokenId)`  
-- `Sold(tokenId, from, to, price)`
+- `Sold(tokenId, from, to, price)`  
+- `RoyaltyPaid(tokenId, receiver, amount)` — émis à chaque `buy` lorsque une royalty est versée.
+- `Minted(tokenId, to, uri, fingerprint)`
 
 ## Erreurs personnalisées
 
@@ -70,3 +77,17 @@ Exemple (hors chaîne) :
 - `WrongPrice(tokenId, expected, sent)` : montant envoyé à `buy` différent du prix listé (ou `listForSale` avec prix 0).
 - `NotSeller(tokenId)` : annulation par quelqu’un d’autre que le vendeur.
 - `NotTokenOwner(tokenId)` : mise en vente par quelqu’un d’autre que le propriétaire du token.
+- `TransferFailed()` : échec du transfert ETH (vendeur ou bénéficiaire des royalties).
+
+## Cycle de vie d'un token (schéma)
+
+```mermaid
+flowchart TB
+  Start([*]) --> Minté
+  Minté -->|listForSale owner| EnVente
+  EnVente -->|cancelListing seller| Minté
+  EnVente -->|buy buyer| Minté
+```
+
+- **Minté** : NFT détenu par un compte.
+- **En vente** : NFT détenu par le contrat (escrow).
