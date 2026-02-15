@@ -1,7 +1,7 @@
 import { useAccount, useConnect, useDisconnect, useChainId } from "wagmi";
 import { injected } from "wagmi/connectors";
 import { localhostChain, contractAddress } from "./config";
-import { useReadContract, useWriteContract, useWatchContractEvent } from "wagmi";
+import { useReadContract, useWriteContract } from "wagmi";
 import { dufyNftAbi } from "./abi";
 import { formatEther, parseEther, keccak256, toHex, decodeErrorResult } from "viem";
 import { useState, useEffect } from "react";
@@ -122,58 +122,6 @@ function App() {
   const { writeContract: cancelListing, isPending: isCancelPending, error: cancelError } = useWriteContract();
   const { writeContract: buy, isPending: isBuyPending, error: buyError } = useWriteContract();
 
-
-
-  useWatchContractEvent({
-    address: hasContract ? contractAddress : undefined,
-    abi: dufyNftAbi,
-    eventName: "Transfer",
-    onLogs: () => {},
-  });
-
-  useWatchContractEvent({
-    address: hasContract ? contractAddress : undefined,
-    abi: dufyNftAbi,
-    eventName: "Sold",
-    onLogs: (logs) => {
-      logs.forEach((log) => {
-        const args = (log as { args?: { tokenId?: bigint; from?: string; to?: string; price?: bigint } }).args;
-        if (!args) return;
-        console.log(
-          "[Sold]",
-          "tokenId:",
-          args.tokenId?.toString(),
-          "from:",
-          args.from,
-          "to:",
-          args.to,
-          "price:",
-          args.price != null ? `${formatEther(args.price)} ETH` : ""
-        );
-      });
-    },
-  });
-
-  useWatchContractEvent({
-    address: hasContract ? contractAddress : undefined,
-    abi: dufyNftAbi,
-    eventName: "RoyaltyPaid",
-    onLogs: (logs) => {
-      logs.forEach((log) => {
-        const args = (log as { args?: { tokenId?: bigint; receiver?: string; amount?: bigint } }).args;
-        if (!args) return;
-        console.log(
-          "[RoyaltyPaid]",
-          "tokenId:",
-          args.tokenId?.toString(),
-          "receiver:",
-          args.receiver,
-          "amount:",
-          args.amount != null ? `${formatEther(args.amount)} ETH` : ""
-        );
-      });
-    },
-  });
 
   const handleMint = () => {
     if (!hasContract || !mintUri.trim()) return;

@@ -42,3 +42,6 @@ pour s'assurer qu'il est le meme avec le hash stockee on-chain (fingerprint). (m
 * review the code and simplify !
     - I did the code review, everything seems to be fine, the only thing that we can do now is to wait for the teacher's review and then 
     simplify the code by breaking it down to reusable parts!
+
+* Use the event listners to listen to the emitted events on our network and improve user feedback, also we can use them to invalidate our client queries
+which will force the state to null and refresh the page, thus updating the UI.
