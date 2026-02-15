@@ -40,3 +40,5 @@ pour s'assurer qu'il est le meme avec le hash stockee on-chain (fingerprint). (m
     pas le but du projet !
 
 * review the code and simplify !
+    - I did the code review, everything seems to be fine, the only thing that we can do now is to wait for the teacher's review and then 
+    simplify the code by breaking it down to reusable parts!

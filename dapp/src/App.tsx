@@ -131,6 +131,50 @@ function App() {
     onLogs: () => {},
   });
 
+  useWatchContractEvent({
+    address: hasContract ? contractAddress : undefined,
+    abi: dufyNftAbi,
+    eventName: "Sold",
+    onLogs: (logs) => {
+      logs.forEach((log) => {
+        const args = (log as { args?: { tokenId?: bigint; from?: string; to?: string; price?: bigint } }).args;
+        if (!args) return;
+        console.log(
+          "[Sold]",
+          "tokenId:",
+          args.tokenId?.toString(),
+          "from:",
+          args.from,
+          "to:",
+          args.to,
+          "price:",
+          args.price != null ? `${formatEther(args.price)} ETH` : ""
+        );
+      });
+    },
+  });
+
+  useWatchContractEvent({
+    address: hasContract ? contractAddress : undefined,
+    abi: dufyNftAbi,
+    eventName: "RoyaltyPaid",
+    onLogs: (logs) => {
+      logs.forEach((log) => {
+        const args = (log as { args?: { tokenId?: bigint; receiver?: string; amount?: bigint } }).args;
+        if (!args) return;
+        console.log(
+          "[RoyaltyPaid]",
+          "tokenId:",
+          args.tokenId?.toString(),
+          "receiver:",
+          args.receiver,
+          "amount:",
+          args.amount != null ? `${formatEther(args.amount)} ETH` : ""
+        );
+      });
+    },
+  });
+
   const handleMint = () => {
     if (!hasContract || !mintUri.trim()) return;
     const fingerprint = keccak256(
