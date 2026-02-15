@@ -4,8 +4,16 @@ import { localhostChain, contractAddress } from "./config";
 import { useReadContract, useWriteContract, useWatchContractEvent } from "wagmi";
 import { dufyNftAbi } from "./abi";
 import { formatEther, parseEther, keccak256, toHex, decodeErrorResult } from "viem";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
+
+/** Same as contract: fingerprint = keccak256(JSON with name, description, image). */
+function computeFingerprintFromMetadata(json: { name?: unknown; description?: unknown; image?: unknown }): `0x${string}` {
+  const name = json.name != null ? String(json.name) : "";
+  const description = json.description != null ? String(json.description) : "";
+  const image = json.image != null ? String(json.image) : "";
+  return keccak256(toHex(JSON.stringify({ name, description, image })));
+}
 
 /** Map decoded contract error to a French message. */
 function formatDecodedError(errorName: string, args: unknown[]): string {
@@ -448,6 +456,49 @@ function TokenCard({
     args: [tokenId],
   });
 
+  const [fingerprintCheck, setFingerprintCheck] = useState<"ok" | "invalid" | "error" | null>(null);
+
+  useEffect(() => {
+    if (!uri || typeof uri !== "string" || !uri.trim() || fingerprint === undefined) {
+      setFingerprintCheck(null);
+      return;
+    }
+    setFingerprintCheck(null);
+    let cancelled = false;
+    (async () => {
+      try {
+        console.log("***");
+        console.log("About to fetch off-chain data through the tokenURI...");
+        const res = await fetch(uri.trim());
+
+        if (!res.ok) {
+          console.log("Fetching off-chain data resulted in an error. Aborting...");
+          console.log("Error set to: ", await res.text());
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        console.log("Parsing the fetched off-chain data...");
+        const json = (await res.json()).record as { name?: unknown; description?: unknown; image?: unknown };
+
+        console.log("Recomputing the off-chain data hash/fingerprint...");
+        const computed = computeFingerprintFromMetadata(json);
+
+        console.log("Comparing on-chain & off-chain fingerprints...");
+        const onChain = String(fingerprint).toLowerCase();
+        const match = computed.toLowerCase() === onChain;
+        if (!cancelled) setFingerprintCheck(match ? "ok" : "invalid");
+
+        console.log("***");
+
+      } catch {
+        if (!cancelled) setFingerprintCheck("error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [uri, fingerprint]);
+
   if (ownerError || owner === undefined) return null;
   const isOwnedByUser = owner && (owner as string).toLowerCase() === userAddress.toLowerCase();
   const isListed = listing && Array.isArray(listing) && (listing as [string, bigint])[1] > 0n;
@@ -478,6 +529,15 @@ function TokenCard({
         <div style={{ marginTop: 4, fontSize: 11, wordBreak: "break-all", color: "#555" }}>
           Empreinte: {String(fingerprint).slice(0, 18)}…
         </div>
+      ) : null}
+      {fingerprintCheck === "ok" ? (
+        <div style={{ marginTop: 4, fontSize: 12, color: "#0d7d0d", fontWeight: 500 }}>Empreinte vérifié !</div>
+      ) : fingerprintCheck === "invalid" ? (
+        <div style={{ marginTop: 4, fontSize: 12, color: "#b52a2a", fontWeight: 500 }}>Empreinte invalide !</div>
+      ) : fingerprintCheck === "error" ? (
+        <div style={{ marginTop: 4, fontSize: 12, color: "#666" }}>Empreinte: non vérifiable.</div>
+      ) : fingerprint != null && uri ? (
+        <div style={{ marginTop: 4, fontSize: 12, color: "#888" }}>Vérification empreinte…</div>
       ) : null}
       <div style={{ marginTop: 8, fontSize: 12, color: "#333" }}>
         Propriétaire: {owner != null ? `${String(owner).slice(0, 6)}…${String(owner).slice(-4)}` : "—"}

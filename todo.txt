@@ -1,12 +1,42 @@
 * ajouter une verification du hash des donnees brutes stockees off-chain 
-pour s'assurer qu'il est le meme avec le hash stockee on-chain. (mais est-ce qu'on en a besoin vraiment ?)
+pour s'assurer qu'il est le meme avec le hash stockee on-chain (fingerprint). (mais est-ce qu'on en a besoin vraiment ?)
 
-la logique serait :
-    Lire tokenURI(tokenId) depuis le contrat.
-    Faire un fetch(tokenURI) dans le frontend pour récupérer le JSON.
-    Recalculer keccak256(toHex(JSON.stringify(json))).
-    Comparer ce hash au résultat de getTokenFingerprint(tokenId).
-    Afficher par exemple “Empreinte OK / invalide”.
+    la logique serait :
+        Lire tokenURI(tokenId) depuis le contrat.
+        Faire un fetch(tokenURI) dans le frontend pour récupérer le JSON.
+        Recalculer keccak256(toHex(JSON.stringify(json))).
+        Comparer ce hash au résultat de getTokenFingerprint(tokenId).
+        Afficher par exemple “Empreinte OK / invalide”.
+    
+    Oui mais a quoi ca sert ? 
+    - On n'en a pas besoin pour minter car c'est a ce moment que la fingerprint est cree, donc forcement elle match.
+    - On en a besoin peut etre lors de l'achat ou de la vente pour s'assurer que la fingerprint on-chain correspond bien 
+    au donnees off-chain.
+    - On n'en a pas besoin pour retirer un NFT d'une vente car si il est en vente alors la fingerprint a ete deja verifiee.
+
+    NOTE: mais pour que la verification ait du sens il faut qu'il y est une possibilite de modifier les donnees off-chain sans 
+    avoir a modifier le pointeur (tokenURI).
+    Pour ma part, avec mon setup actuel ou j'utilise jsonbin.io, ce n'est pas possible, car pour modifier le json (donnees off-chain)
+    il faut re-save et puis recreer un lien donc un nouveau tokenURI.
+    Mais ca serait bien de le mettre en place. Et puis ajouter un mechanism de feedback pour le user si la fingerprint est pas la bonne!
+
+
+    > Je viens de l'implementer, et j'ai maintenant une information en plus dans le NFT Card, j'ai une ligne qui indique si la fingerprint
+    a ete verifiee ou pas. Si c'est le cas, on dit qu'elle est valide (les donnes off-chain sont valides), si la fingerprint ne match pas on 
+    dit que la fingerprint n'est pas valide. Si on a eu une erreur durant le fetch des donnees off-chain, on dit que la fingerprint ne peut pas 
+    etre verifiee, ce qui va informer l'utilisateur et c'est a lui de juger si il veut quand meme acheter ou pas. (DO IT AT YOUR OWN RISK)
+
 
 * est-ce qu'on a vraiment besoin de abi.ts ?!
+    - Oui c'est tres important pour notre application, c'est ce fichier qui nous permet d'acceder a notre ByteCode du contrat.
+    et c'est avec ce fichier qu'on peut lire les fonctions de notre contrat, c'est notre API (abi: application binary interface).
+    C'est comme ci on est dans un programme C et on importe une fonction depuis un fichier .o (object file).
+    On peut pas aussi se passer de la ABI, car le reseau RPC (le serveur RPC) ne met pas a disposition un annuaire pour avoir la 
+    liste des fonctions exposees, donc on est oblige d'utiliser notre ABI.
+
 * voir pourquoi des fois le RoyaliesSentEvent n'est pas emis !  
+    - C'est normal car RoyaliesSentEvent et SoldEvent ne sont pas des transactions comme Buy, et le hardhat node n'affiche que 
+    ces transactions. On peut ajouter un bout de code pour les logger ou plug un bout de code qui ecoutera les events, mais c'est 
+    pas le but du projet !
+
+* review the code and simplify !
