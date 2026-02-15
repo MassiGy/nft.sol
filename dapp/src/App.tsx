@@ -452,6 +452,8 @@ function TokenCard({
   const isOwnedByUser = owner && (owner as string).toLowerCase() === userAddress.toLowerCase();
   const isListed = listing && Array.isArray(listing) && (listing as [string, bigint])[1] > 0n;
   const priceWei = listing && Array.isArray(listing) ? (listing as [string, bigint])[1] : 0n;
+  const seller = listing && Array.isArray(listing) ? (listing as [string, bigint])[0] : undefined;
+  const isSeller = !!seller && String(seller).toLowerCase() === userAddress.toLowerCase();
 
   return (
     <div
@@ -482,7 +484,7 @@ function TokenCard({
       </div>
       {isListed ? <div style={{ marginTop: 4, color: "#0d7d0d", fontWeight: 500 }}>En vente: {formatEther(priceWei)} ETH</div> : null}
       <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
-        {isOwnedByUser && isListed ? (
+        {isSeller && isListed ? (
           <button
             onClick={() => onCancelListing(tokenId)}
             disabled={isCancelPending}

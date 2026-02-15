@@ -1,11 +1,19 @@
 node_modules
+
 .cursor
-old-project
-cache
-artifacts
+
+old-project/
+
+cache/
+
+artifacts/
+
 types
-ignition/deployments
-ignition/deployement
+
+ignition/deployments/
+
+ignition/deployement/
+
 # Node modules
 /node_modules
 
