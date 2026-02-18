@@ -6,6 +6,8 @@
 
 Le TP est à réaliser individuellement.
 
+![coverage](https://www-apps.univ-lehavre.fr/forge/gm213204/nft.sol/badges/main/coverage.svg?job=test)
+
 ## Présentation
 
 Raoul Dufy [2], célèbre pour ses peintures colorées et vives, ainsi que ses illustrations et motifs textiles, a laissé une œuvre artistique significative. Ce projet propose d'explorer comment les œuvres d'art, en particulier des illustrations inspirées du style de Dufy, peuvent être transformées en NFT (tokens non fongibles) [1] et vendues sur la Blockchain tout en assurant la protection des droits d'auteur et la mise en place d'un système de redevances pour l'artiste ou ses ayant droits. Cela permettrait de perpétuer l'héritage de Dufy à l'ère numérique tout en explorant le potentiel économique des NFT.
