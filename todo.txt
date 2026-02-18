@@ -47,10 +47,32 @@ pour s'assurer qu'il est le meme avec le hash stockee on-chain (fingerprint). (m
 which will force the state to null and refresh the page, thus updating the UI.
 
 
-* Le prof a tester mon programme et tout est bon! Par contre j'ai quelques soucis avec mon contrat qui m'expose a des vulnerabilitees.
+* Le prof a teste mon programme et tout est bon! Par contre j'ai quelques soucis avec mon contrat qui m'expose a des vulnerabilitees.
     - Dans le contrat, je verifie pas la taille des tableaux lors de leurs utilisation.
     - Dans le contrat, j'ai potentiellement une fonction re-entrante.
     - Dans le contrat, j'ai des deprecated types.
 
     Pour le premier et le troisieme point, j'ai pas de warnning de mon env de dev.
-    Pour le deuxieme, j'ai un warnning, alors que j'ai ajouter les modifier(voir signature des fonctions) qu'il faut.
+
+
+    > Pour le deuxieme, j'ai un warnning, alors que j'ai ajouter les modifier(voir signature des fonctions) qu'il faut.
+
+    J'ai cherche sur la doc @ https://docs.openzeppelin.com/contracts/4.x/api/security#ReentrancyGuard-nonReentrant--
+    et d'apres ce que je comprend le modifier devrait suffir.
+    Par ailleurs, j'ai demande a l'IA, et elle m'a informe que c'est des false positive.
+
+
+    Et si on voit la doc @ https://solidity-by-example.org/hacks/re-entrancy/ 
+    on voit qu'il implemente leur re-entrancy guard exactement comme le fait openzeppelin (goto defenition on ReentrancyGuard)
+    C'est juste une lock (mutex).
+
+    Donc, je pense que c'est mon LSP qui est pas bon.
+
+    > Pour le point sur les tableaux, il faut savoir que moi j'utilise pas de tableaux, j'utilise des mapping qui sont 
+    des map/dictionnaire. Donc, on a pas besoin de verifier la taille de ces tableaux, si on y accede avec une key connue 
+    on a une valeur, si non on a rien, ou bien on peut lui en assigner une. Il y a pas de verification de taille a faire 
+    lors de l'utilisation des dictionnaires.
+
+    > Pour les types deprecies, mon IDE ne me dis pas c'est lesquels, donc un peu dure a debug mdrrr...     o/
+    
+
