@@ -45,3 +45,12 @@ pour s'assurer qu'il est le meme avec le hash stockee on-chain (fingerprint). (m
 
 * Use the event listners to listen to the emitted events on our network and improve user feedback, also we can use them to invalidate our client queries
 which will force the state to null and refresh the page, thus updating the UI.
+
+
+* Le prof a tester mon programme et tout est bon! Par contre j'ai quelques soucis avec mon contrat qui m'expose a des vulnerabilitees.
+    - Dans le contrat, je verifie pas la taille des tableaux lors de leurs utilisation.
+    - Dans le contrat, j'ai potentiellement une fonction re-entrante.
+    - Dans le contrat, j'ai des deprecated types.
+
+    Pour le premier et le troisieme point, j'ai pas de warnning de mon env de dev.
+    Pour le deuxieme, j'ai un warnning, alors que j'ai ajouter les modifier(voir signature des fonctions) qu'il faut.
